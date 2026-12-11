@@ -1,14 +1,12 @@
 """Switches: guest Wi-Fi and UPnP."""
 
-from __future__ import annotations
-
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import RouterData, TwibiClient
@@ -42,16 +40,29 @@ SWITCHES = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: TwibiConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: TwibiConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Create the switches the router reports."""
     coordinator = entry.runtime_data
     primary = coordinator.data.primary.serial
-    async_add_entities(
-        TwibiSwitch(coordinator, primary, desc)
-        for desc in SWITCHES
-        if desc.is_on_fn(coordinator.data) is not None
-    )
+    added: set[str] = set()
+
+    @callback
+    def add_new() -> None:
+        # Optional modules can fail on one poll; add their switch once they report.
+        new = [
+            desc
+            for desc in SWITCHES
+            if desc.key not in added and desc.is_on_fn(coordinator.data) is not None
+        ]
+        if new:
+            added.update(desc.key for desc in new)
+            async_add_entities(TwibiSwitch(coordinator, primary, desc) for desc in new)
+
+    add_new()
+    entry.async_on_unload(coordinator.async_add_listener(add_new))
 
 
 class TwibiSwitch(TwibiEntity, SwitchEntity):
@@ -60,29 +71,40 @@ class TwibiSwitch(TwibiEntity, SwitchEntity):
     entity_description: TwibiSwitchDescription
 
     def __init__(
-        self, coordinator: TwibiCoordinator, serial: str, description: TwibiSwitchDescription
+        self,
+        coordinator: TwibiCoordinator,
+        serial: str,
+        description: TwibiSwitchDescription,
     ) -> None:
         """Bind the description."""
         super().__init__(coordinator, serial, description.key)
         self.entity_description = description
 
     @property
+    @override
     def available(self) -> bool:
         """Unavailable when the router stops reporting this setting."""
         return super().available and self.is_on is not None
 
     @property
+    @override
     def is_on(self) -> bool | None:
         """Read the setting from the latest snapshot."""
         return self.entity_description.is_on_fn(self.coordinator.data)
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the setting on."""
         await self._set(True)
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the setting off."""
         await self._set(False)
 
     async def _set(self, on: bool) -> None:
-        await self._async_command(self.entity_description.set_fn(self.coordinator.client, self.coordinator.data, on))
+        await self._async_command(
+            self.entity_description.set_fn(
+                self.coordinator.client, self.coordinator.data, on
+            )
+        )
