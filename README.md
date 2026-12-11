@@ -9,6 +9,18 @@
 [![Tests][badge-tests]][link-tests]
 [![License][badge-license]][link-license]
 
+> [!WARNING]
+> **Projeto descontinuado.** Não uso mais esta integração e não vou mais mantê-la.
+>
+> Fiz a engenharia reversa do Twibi Fast em
+> [`chiconws/intelbras-twibi-fast-re`][link-twibi-re] e hoje uso um firmware próprio,
+> o [**Twibify**][link-twibify]: SSH, grupo de IoT por MAC com internet liga/desliga por
+> cliente e uma página nova dentro da interface web original. Com acesso direto ao
+> roteador, não preciso mais desta integração falando com a API `/goform`.
+>
+> O código continua aqui, sem novas versões, correções ou suporte. Quem quiser continuar
+> o projeto pode fazer um fork (licença MIT).
+
 Integração local do Home Assistant para a rede mesh **Intelbras Twibi**: presença dos dispositivos, velocidade da internet, LEDs, Wi-Fi de visitantes e reinício, sem nuvem.
 
 ## Recursos
@@ -142,5 +154,7 @@ MIT, veja [LICENSE](LICENSE).
 [link-tests]: https://github.com/chiconws/ha-intelbras-twibi/actions/workflows/tests.yaml
 [link-license]: LICENSE
 [link-my-marketplace]: https://my.home-assistant.io/redirect/marketplace_repository/?owner=chiconws&repository=ha-intelbras-twibi&category=integration
+[link-twibi-re]: https://github.com/chiconws/intelbras-twibi-fast-re
+[link-twibify]: https://github.com/chiconws/twibify
 [link-my-hacs]: https://my.home-assistant.io/redirect/hacs_repository/?owner=chiconws&repository=ha-intelbras-twibi&category=integration
 [link-my-config]: https://my.home-assistant.io/redirect/config_flow_start/?domain=intelbras_twibi
